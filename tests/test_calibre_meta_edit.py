@@ -1073,6 +1073,28 @@ class TextAndUrlTests(unittest.TestCase):
         self.assertEqual(rebuilt.series, "Nadace")
         self.assertEqual(rebuilt.series_index, "2")
 
+    def test_review_override_ignores_non_year_published_year(self):
+        row = cme.MatchRow(
+            1, "Kniha", "Autor", "review", "", "", "matched", "matched",
+            review_published_year="Baronet",
+        )
+        detail = cme.BookDetailMetadata(published_year="1998")
+
+        rebuilt = cme.apply_review_overrides(row, detail)
+
+        self.assertEqual(rebuilt.published_year, "1998")
+
+    def test_review_override_extracts_year_from_messy_text(self):
+        row = cme.MatchRow(
+            1, "Kniha", "Autor", "review", "", "", "matched", "matched",
+            review_published_year=" 1998, Baronet ",
+        )
+        detail = cme.BookDetailMetadata(published_year="2005")
+
+        rebuilt = cme.apply_review_overrides(row, detail)
+
+        self.assertEqual(rebuilt.published_year, "1998")
+
     def test_databaze_edition_reconstruction_preserves_series_fields(self):
         from unittest.mock import patch
 

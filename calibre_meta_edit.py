@@ -2413,9 +2413,14 @@ def _review_tags(value: str) -> list[str] | None:
 
 
 def apply_review_overrides(row: MatchRow, detail: BookDetailMetadata) -> BookDetailMetadata:
-    """Prekryje web metadata rucne upravenymi hodnotami z Review tabu."""
+    """Prekryje web metadata rucne upravenymi hodnotami z Review tabu.
+
+    Rok se overi regexem (_first_reasonable_year) - preklep typu nazev
+    nakladatele v poli roku by jinak prosel az do calibredb a tam spadl
+    na parsovani data (napr. "Baronet-00-00").
+    """
     return BookDetailMetadata(
-        published_year=row.review_published_year.strip() or detail.published_year,
+        published_year=_first_reasonable_year(row.review_published_year) or detail.published_year,
         publisher=row.review_publisher.strip() or detail.publisher,
         series=detail.series,
         series_index=detail.series_index,
