@@ -27,6 +27,19 @@ class QtHelperTests(unittest.TestCase):
         self.assertEqual(qt.APP_VERSION, "0.4.11")
         self.assertEqual(qt.app_title(), "Calibre Meta Edit 0.4.11")
 
+    def test_run_while_pumping_events_keeps_pumping_until_work_ends(self):
+        import threading
+
+        import calibre_meta_qt as qt
+
+        pumped = threading.Event()
+        seen = []
+
+        # Prace skonci az po prvnim pumpnuti, takze bez pumpovani by test cekal.
+        qt.run_while_pumping_events(lambda: seen.append(pumped.wait(5)), pumped.set)
+
+        self.assertEqual(seen, [True])
+
     def test_ai_test_result_text_variants(self):
         import calibre_meta_qt as qt
 

@@ -752,6 +752,19 @@ def normalize_unified_import_files(paths: Iterable[Path]) -> list[Path]:
     return sorted(unique.values(), key=lambda path: str(path).casefold())
 
 
+def run_while_pumping_events(work: Callable[[], None], pump: Callable[[], None]) -> None:
+    """Pusti `work` v jinem vlakne a mezitim obsluhuje okno (`pump`).
+
+    Jinak ho Windows po par sekundach cekani oznaci za "Neodpovida". `work`
+    nesmi sahat na UI a musi si chyby osetrit sam.
+    """
+    thread = threading.Thread(target=work, daemon=True)
+    thread.start()
+    while thread.is_alive():
+        pump()
+        thread.join(0.05)
+
+
 def should_auto_import(analysis: cme.ImportAnalysis) -> bool:
     """Auto-import jen pri jiste shode: nejlepsi kandidat 100 % a zadna duplicita.
 
@@ -3988,8 +4001,19 @@ if PYSIDE6_AVAILABLE:
             analyzed: list[list[cme.MultiImportBatchItem]] = []
             errors: list[BaseException] = []
 
+            # Jen pro vlastni analyze funkci (ne injektovanou z testu); warm_up
+            # ma jen Ollama, cloud zadny model nacitat nepotrebuje.
+            warm_up = (
+                getattr(getattr(self, "_last_ai_resolver", None), "warm_up", None)
+                if analyze is None and items
+                else None
+            )
+
             def run_analysis() -> None:
                 try:
+                    if warm_up is not None:
+                        progress.progress_label.setText("Nahrávám AI model…")
+                        run_while_pumping_events(warm_up, QApplication.processEvents)
                     analyzed.append(
                         cme.run_multiimport_batch_analysis(
                             items,

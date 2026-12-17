@@ -1223,6 +1223,26 @@ class OllamaAIResolver:
     def _request(self, url: str, payload: bytes, headers: dict[str, str]) -> str:
         return post_json_with_error_detail(url, payload, headers, self.timeout)
 
+    def warm_up(self) -> None:
+        """Nahraje model do pameti jeste pred davkou.
+
+        Bez toho se nacitani (i pres minutu) pocita do timeoutu prvnich dotazu a
+        ty spadnou. Pozadavek bez promptu Ollama vyridi jen nactenim modelu.
+        """
+        normal_timeout = self.timeout
+        self.timeout = max(normal_timeout, 600)
+        try:
+            self.requester(
+                "http://127.0.0.1:11434/api/generate",
+                json.dumps({"model": self.model, "stream": False}).encode("utf-8"),
+                {"Content-Type": "application/json"},
+            )
+        except Exception as exc:
+            # Davka bezi dal; kdyz je AI opravdu mrtva, ohlasi to az analyza.
+            logger.warning("Nahrati AI modelu selhalo: %s", exc)
+        finally:
+            self.timeout = normal_timeout
+
     def resolve(self, signals: Sequence[ImportSourceSignal], candidates: Sequence[ImportCandidate]) -> AIImportChoice | None:
         compact_candidates = [
             {

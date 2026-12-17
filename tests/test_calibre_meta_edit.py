@@ -1797,6 +1797,22 @@ class AITextExtractionTests(unittest.TestCase):
         # Default must be generous enough for a cold model load, not the old 20s.
         self.assertGreaterEqual(cme.OllamaAIResolver("dummy").timeout, 60)
 
+    def test_ollama_warm_up_loads_model_with_long_timeout(self):
+        seen = {}
+
+        def fake_requester(url, payload, headers):
+            seen["payload"] = json.loads(payload)
+            seen["timeout"] = resolver.timeout
+            raise RuntimeError("server nebezi")
+
+        resolver = cme.OllamaAIResolver("dummy", requester=fake_requester, timeout=30)
+        resolver.warm_up()
+
+        self.assertEqual(seen["payload"], {"model": "dummy", "stream": False})
+        self.assertEqual(seen["timeout"], 600)
+        self.assertEqual(resolver.timeout, 30)
+        self.assertEqual(resolver.last_error, "")
+
     def test_extract_json_object_strips_markdown_fences(self):
         raw = "```json\n{\"title\": \"Strata\"}\n```"
         self.assertEqual(cme._extract_json_object(raw), "{\"title\": \"Strata\"}")
