@@ -2,19 +2,27 @@
 
 Předpoklady: Python 3, `pip install pyinstaller pyside6`.
 
-Postavit onedir build:
+Postavit onedir build do dočasné složky mimo `dist/` (viz upozornění níž):
 
 ```powershell
-pyinstaller calibre-meta-edit.spec
+pyinstaller calibre-meta-edit.spec --noconfirm --distpath $env:TEMP/cme-build/dist --workpath $env:TEMP/cme-build/build
 ```
 
-Výsledek: `dist/CalibreMetaEdit/` (složka s `CalibreMetaEdit.exe`).
+Výsledek: `$env:TEMP/cme-build/dist/CalibreMetaEdit/` (složka s `CalibreMetaEdit.exe`
+a `_internal/`, nic dalšího).
 
-Zabalit:
+Zabalit **z té čisté složky**, ne z `dist/CalibreMetaEdit/`:
 
 ```powershell
-Compress-Archive -Path dist/CalibreMetaEdit/* -DestinationPath CalibreMetaEdit-0.4.11-win64.zip
+Compress-Archive -Path $env:TEMP/cme-build/dist/CalibreMetaEdit/* -DestinationPath CalibreMetaEdit-0.4.11-win64.zip -Force
 ```
+
+Upozornění: když appku spouštíš z `dist/CalibreMetaEdit/`, vzniknou tam vedle exe
+tvoje data (`.env` s API klíčem, `settings.json`, `matches.db`, `backups/`,
+`apply-results/`). Zip z toho adresáře by je zabalil a sdílel. Stejně tak
+`pyinstaller ... --noconfirm` rovnou do `dist/` by je smazal. Proto build jde
+mimo `dist/`. Do `dist/` pro vlastní používání přenes jen `CalibreMetaEdit.exe`
+a `_internal/`.
 
 Nahrát na GitHub Releases jako draft (koncept, nic není veřejné, dokud release na
 GitHubu ručně nepublikuješ):
