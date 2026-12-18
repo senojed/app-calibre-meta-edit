@@ -5418,6 +5418,17 @@ def fetch_import_detail_for_url(
         return fetch_google_books_detail_metadata(url, fetcher)
     if is_valid_openlibrary_url(url):
         return fetch_openlibrary_detail_metadata(url, fetcher)
+    if is_valid_legie_story_url(url):
+        clean_url = legie_absolute_url(url)
+        story = parse_legie_story_detail((fetcher or fetch_text)(clean_url), clean_url)
+        detail = BookDetailMetadata(
+            rating_percent=story.rating_percent,
+            original_title=story.original_title,
+            original_publication=story.original_publication,
+            about_text=story.about_text,
+            cover_url=story.cover_url,
+        )
+        return clean_url, detail
     return fetch_databaze_book_detail_metadata(url, fetcher)
 
 
@@ -5452,6 +5463,11 @@ def fetch_import_identity(url: str, fetcher: Callable[[str], str] | None = None)
             return "", ""
         raw = json.loads(fetch(openlibrary_url(edition_key) + ".json"))
         return str(raw.get("title") or ""), ""
+    if is_valid_legie_story_url(url):
+        # Legie ma h1 jen s nazvem webu; nazev povidky je v h2#nazev_povidky.
+        clean_url = legie_absolute_url(url)
+        story = parse_legie_story_detail(fetch(clean_url), clean_url)
+        return story.title, story.author
     return parse_databaze_book_identity(fetch(book_url_to_overview_url(url)))
 
 

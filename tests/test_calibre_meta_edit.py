@@ -2606,6 +2606,30 @@ class ImportOnlineLookupTests(unittest.TestCase):
         self.assertEqual(detail.published_year, "1971")
         self.assertEqual(detail.publisher, "Svoboda")
 
+    def test_fetch_import_link_data_legie_story_uses_story_title_not_site_header(self):
+        # Legie ma v h1 nazev webu; nazev povidky je v h2#nazev_povidky.
+        html = (
+            "<h1>LEGIE - databaze knih Fantasy a Sci-Fi</h1>"
+            "<h3>Neil Gaiman</h3>"
+            '<h2 id="nazev_povidky">Nahrobek pro carodejnici</h2>'
+            '<p id="jine_nazvy">originální název: The Witchs Headstone originál vyšel: 05/2007</p>'
+        )
+        seen = []
+
+        def fetcher(fetched_url):
+            seen.append(fetched_url)
+            return html
+
+        # Dvojite lomitko v odkazu se ma pred stazenim opravit.
+        url = "https://www.legie.info//povidka/22902-neil-gaiman-nahrobek-pro-carodejnici"
+        title, authors, written, detail = cme.fetch_import_link_data(url, fetcher=fetcher)
+
+        self.assertEqual(title, "Nahrobek pro carodejnici")
+        self.assertEqual(authors, "Neil Gaiman")
+        self.assertEqual(written, "https://www.legie.info/povidka/22902-neil-gaiman-nahrobek-pro-carodejnici")
+        self.assertEqual(detail.original_title, "The Witchs Headstone")
+        self.assertEqual(set(seen), {written})
+
     def test_fetch_import_detail_routes_google(self):
         from unittest.mock import patch
         url = cme.google_books_url("vol123")
